@@ -2,9 +2,13 @@
 
 **How long should a dashboard keep accepting late events?** Replay a slice of your own event log, compare correction periods and find the shortest tested period that meets your coverage target.
 
+[Open LateFrame in your browser](https://sysantonio.github.io/lateframe/) · [Download an example file](https://sysantonio.github.io/lateframe/fixtures/demo.ndjson)
+
 Use the local browser app to map fields and export a CSV, or pipe NDJSON through the Node.js CLI. Both run the same event-time window engine. No packages or accounts required.
 
 ## Analyze your own file
+
+Use the [hosted app](https://sysantonio.github.io/lateframe/) or serve the same files locally with Python 3.
 
 ```sh
 git clone https://github.com/sysantonio/lateframe.git
