@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>LateFrame · Late event analysis</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="web/site.css">
+  <script type="module" src="web/app.mjs"></script>
+</head>
+<body>
+<header>
+  <nav><strong><svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><path fill="currentColor" d="M0 17h7v9H0zm10-8h7v17h-7zM20 0h7v26h-7z"/></svg>LateFrame</strong>
+    <a href="https://github.com/sysantonio/lateframe/blob/main/docs/design.md">Method</a>
+    <a href="https://github.com/sysantonio/lateframe">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+  <div class="intro"><div><h1>Late event analysis</h1>
+    <p>Find the shortest correction period that keeps your target share of unique events.</p></div>
+    <button id="download" disabled>↓ &nbsp; Export CSV</button>
+  </div>
+  <noscript>Enable JavaScript to process the file in this browser.</noscript>
+  <div class="layout">
+    <aside>
+      <h2>Input stream</h2>
+      <label id="drop"> <b>Open NDJSON file</b><small>or drop it here · up to 2 MiB</small>
+        <input type="file" id="file" aria-label="Open NDJSON file">
+      </label>
+      <div class="source"><strong id="filename">Sample stream</strong><button id="reset" type="button" hidden>Reset</button></div>
+      <p class="fine">Files stay in this tab. Use arrival order, one JSON object per line, up to 20,000 rows.</p>
+      <form id="form">
+        <label>Unique event ID<select id="idKey"></select></label>
+        <div class="pair">
+          <label>Event time<select id="timeKey"></select></label>
+          <label>Time format<select id="unit">
+            <option value="seconds">Seconds</option><option value="milliseconds">Millis</option><option value="iso">ISO 8601</option>
+          </select></label>
+        </div>
+        <label>Source partition<select id="partitionKey"></select></label>
+        <hr>
+        <h2>Policy</h2>
+        <div class="pair">
+          <label>Window (s)<input type="number" id="windowSize" required min="1" max="86400" value="10"></label>
+          <label>Disorder (s)<input type="number" id="disorder" required min="0" max="86400" value="2"></label>
+        </div>
+        <label>Correction periods (s)<input id="choices" required value="0, 1, 2, 3, 5, 8, 9, 10, 15, 20, 30, 60"></label>
+        <label>Target coverage (%)<input type="number" id="target" required min="0.01" max="100" step="0.01" value="100"></label>
+        <button id="run" type="submit">Run analysis →</button>
+      </form>
+    </aside>
+    <section aria-label="Results">
+      <div id="warning" role="alert" hidden></div>
+      <div id="results" hidden>
+        <div class="summary">
+          <div class="kicker" id="stream"></div>
+          <div class="metrics">
+            <div><span id="suggestion">Shortest match</span><b id="choice"></b></div>
+            <div><span>Coverage</span><b id="coverage"></b></div>
+            <div><span>Peak IDs</span><b id="peak"></b></div>
+          </div>
+          <p id="insight" role="status"></p>
+        </div>
+        <article>
+          <h2>Coverage by correction period</h2>
+          <p class="fine">Each row replays the same stream. Peak IDs measures how many event IDs the engine held at once.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Wait</th><th>Coverage</th><th>Missed</th><th>Revised</th><th>Peak IDs</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+      <details>
+        <summary>Input format and interpretation</summary>
+        <p>Keep delivery order. Use stable IDs and the source timestamp of each event. Pick a single stream if there is no partition field. Use an explicit offset for ISO timestamps. Times are floored to seconds.</p>
+        <pre>{"id":"a1","time":16,"partition":"east"}
+{"id":"a2","time":6,"partition":"west"}</pre>
+        <p>Disorder delays each partition clock. The slowest clock sets the watermark. Windows publish when the watermark reaches their end. Corrections stop when it reaches the end plus the wait.</p>
+        <p>Missed counts unique IDs absent from the final results. Revised counts late arrivals that changed a published window. The peak measures how many IDs the engine held for deduplication. A stalled partition can inflate coverage and retained state. Check several representative files before deploying a policy.</p>
+      </details>
+    </section>
+  </div>
+</main>
+</body>
+</html>
